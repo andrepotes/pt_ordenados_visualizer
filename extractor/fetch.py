@@ -1,6 +1,6 @@
 """Pulls posts from r/PTOrdenado via Reddit's official Data API (PRAW), read-only.
 
-Requires REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET / REDDIT_USERNAME / REDDIT_USER_AGENT
+Requires REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET / REDDIT_USER_AGENT
 in the environment (see .env.example). Never posts, comments, votes, or writes anything.
 """
 import os
