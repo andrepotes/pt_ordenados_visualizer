@@ -11,7 +11,7 @@ machine, nothing is published, shared, or used to train models.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # fill in REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET / REDDIT_USERNAME
+cp .env.example .env   # fill in REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET / REDDIT_USER_AGENT
 ```
 
 `REDDIT_USER_AGENT` must follow Reddit's required format:

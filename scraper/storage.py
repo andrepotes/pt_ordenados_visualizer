@@ -51,6 +51,7 @@ def upsert_raw_post(post: dict) -> None:
            VALUES (:id, :title, :selftext, :author, :flair, :created_utc, :score, :permalink, :fetched_at)
            ON CONFLICT(id) DO UPDATE SET
              title=excluded.title, selftext=excluded.selftext, author=excluded.author,
+             flair=excluded.flair, permalink=excluded.permalink,
              score=excluded.score, fetched_at=excluded.fetched_at""",
         post,
     )
