@@ -4,7 +4,7 @@ Personal, non-commercial, read-only tool that pulls posts from
 [r/PTOrdenado](https://www.reddit.com/r/PTOrdenado/) via Reddit's official Data API, parses the
 subreddit's fixed salary/conditions survey template out of each post, and stores the result in a
 local SQLite database with a filterable/sortable dashboard. Everything runs and stays on your own
-machine — nothing is published, shared, or used to train models.
+machine, nothing is published, shared, or used to train models.
 
 ## Setup
 
