@@ -1,4 +1,9 @@
-"""Optional LLM-based extraction fallback for posts the regex parser can't cleanly parse."""
+"""Optional LLM-based extraction fallback for posts the regex parser can't cleanly parse.
+
+Claude is used only as a per-post, inference-time text-extraction tool (turning one post's
+text into the same structured JSON fields the regex parser produces) - no model training or
+fine-tuning occurs, and no Reddit data is sent anywhere for training purposes.
+"""
 import json
 import os
 

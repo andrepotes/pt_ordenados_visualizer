@@ -49,18 +49,24 @@ def fetch_all(limit: int | None = None) -> int:
 
 
 def reconcile_deletions() -> int:
-    """Re-check previously fetched posts; mark ones that were deleted/removed on Reddit.
+    """Re-check previously fetched posts and fully delete any that were removed/deleted on Reddit.
 
-    Data API terms require pruning data tied to deleted content, so this should be
-    run periodically (e.g. before each parse pass) rather than treating the local
-    archive as permanent.
+    Reddit's Developer Terms require deleting all stored data (raw and derived/parsed)
+    tied to deleted or removed content/accounts, so this should be run periodically
+    (e.g. before each parse pass) rather than treating the local archive as a permanent,
+    one-time snapshot.
     """
     reddit = get_reddit()
     removed_count = 0
     for post_id in storage.all_raw_post_ids():
         submission = reddit.submission(id=post_id)
-        if submission.removed_by_category is not None or submission.selftext in ("[deleted]", "[removed]"):
-            storage.mark_removed(post_id)
+        is_gone = (
+            submission.removed_by_category is not None
+            or submission.selftext in ("[deleted]", "[removed]")
+            or submission.author is None  # account deleted
+        )
+        if is_gone:
+            storage.delete_post(post_id)
             removed_count += 1
     return removed_count
 

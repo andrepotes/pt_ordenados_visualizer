@@ -47,3 +47,17 @@ previously-seen posts and prunes any that were deleted or removed on Reddit, per
 
 Read-only. No posting, commenting, voting, or any write action against Reddit. Data stays local;
 this repo contains no credentials (see `.env.example`) and no scraped post content.
+
+## Reddit Developer Terms compliance
+
+- **Attribution (§5.2)** — every stored/parsed post keeps its `permalink` and `author` (Reddit
+  username), and the dashboard always renders both as clickable links (`u/<author>` → Reddit
+  profile, "ver post" → the original post) wherever a row is displayed.
+- **Deletion (§7.3 / Data API Terms)** — `scraper.fetch.reconcile_deletions()` re-checks every
+  previously stored post on each run and calls `storage.delete_post()`, which removes the row from
+  *both* `raw_posts` and `parsed_posts` entirely (not a soft-delete) for any post that was removed,
+  deleted, or whose author account no longer exists. Run `fetch` regularly rather than treating
+  `data/ptordenado.db` as a static, one-time archive.
+- **LLM fallback (§4.2)** — the Claude fallback in `scraper/llm_fallback.py` is used purely as a
+  per-post, inference-time extraction tool (post text in → structured JSON fields out). No model
+  training or fine-tuning happens, and no Reddit data is sent anywhere for training purposes.

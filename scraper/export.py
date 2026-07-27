@@ -12,7 +12,6 @@ def run() -> None:
     rows = conn.execute("""
         SELECT p.*, r.title, r.author, r.created_utc, r.score, r.permalink
         FROM parsed_posts p JOIN raw_posts r ON p.id = r.id
-        WHERE r.removed = 0
         ORDER BY r.created_utc DESC
     """).fetchall()
     conn.close()

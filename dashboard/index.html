@@ -55,6 +55,7 @@
       <th data-key="dias_teletrabalho">Teletrabalho</th>
       <th data-key="multinacional">Multinacional</th>
       <th data-key="created_utc">Data</th>
+      <th data-key="author">Autor</th>
       <th>Post</th>
     </tr>
   </thead>
@@ -139,7 +140,8 @@ function render() {
       <td>${r.dias_teletrabalho || ""}</td>
       <td>${r.multinacional || ""}</td>
       <td>${date}</td>
-      <td>${r.permalink ? `<a href="https://reddit.com${r.permalink}" target="_blank">ver</a>` : ""}</td>
+      <td>${r.author ? `<a href="https://reddit.com/user/${r.author}" target="_blank">u/${r.author}</a>` : ""}</td>
+      <td>${r.permalink ? `<a href="https://reddit.com${r.permalink}" target="_blank">ver post</a>` : ""}</td>
     `;
     tbody.appendChild(tr);
   }

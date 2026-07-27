@@ -17,7 +17,7 @@ def _is_incomplete(record: dict) -> bool:
 def run() -> None:
     storage.init_db()
     conn = storage.get_connection()
-    rows = conn.execute("SELECT id, title, selftext FROM raw_posts WHERE removed = 0").fetchall()
+    rows = conn.execute("SELECT id, title, selftext FROM raw_posts").fetchall()
     conn.close()
 
     use_llm = bool(os.environ.get("ANTHROPIC_API_KEY"))

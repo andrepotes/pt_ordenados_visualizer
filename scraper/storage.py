@@ -29,8 +29,7 @@ def init_db() -> None:
             created_utc REAL,
             score INTEGER,
             permalink TEXT,
-            fetched_at REAL,
-            removed INTEGER DEFAULT 0
+            fetched_at REAL
         );
 
         CREATE TABLE IF NOT EXISTS parsed_posts (
@@ -48,22 +47,27 @@ def init_db() -> None:
 def upsert_raw_post(post: dict) -> None:
     conn = get_connection()
     conn.execute(
-        """INSERT INTO raw_posts (id, title, selftext, author, flair, created_utc, score, permalink, fetched_at, removed)
-           VALUES (:id, :title, :selftext, :author, :flair, :created_utc, :score, :permalink, :fetched_at, 0)
+        """INSERT INTO raw_posts (id, title, selftext, author, flair, created_utc, score, permalink, fetched_at)
+           VALUES (:id, :title, :selftext, :author, :flair, :created_utc, :score, :permalink, :fetched_at)
            ON CONFLICT(id) DO UPDATE SET
-             title=excluded.title, selftext=excluded.selftext, score=excluded.score,
-             fetched_at=excluded.fetched_at, removed=0""",
+             title=excluded.title, selftext=excluded.selftext, author=excluded.author,
+             score=excluded.score, fetched_at=excluded.fetched_at""",
         post,
     )
     conn.commit()
     conn.close()
 
 
-def mark_removed(post_id: str) -> None:
-    """Prune data tied to posts that were deleted/removed on Reddit, per Data API terms."""
+def delete_post(post_id: str) -> None:
+    """Fully delete all stored data (raw + parsed) for a post removed/deleted on Reddit.
+
+    Reddit's Developer Terms require deleting *all* derived/parsed data tied to a
+    deleted post or account, not just the raw text, so this removes the row from
+    both tables entirely rather than soft-deleting.
+    """
     conn = get_connection()
-    conn.execute("UPDATE raw_posts SET removed = 1, selftext = '' WHERE id = ?", (post_id,))
     conn.execute("DELETE FROM parsed_posts WHERE id = ?", (post_id,))
+    conn.execute("DELETE FROM raw_posts WHERE id = ?", (post_id,))
     conn.commit()
     conn.close()
 
@@ -93,6 +97,6 @@ def upsert_parsed_post(post_id: str, job_title: str, record: dict, parse_method:
 
 def all_raw_post_ids() -> set:
     conn = get_connection()
-    ids = {row["id"] for row in conn.execute("SELECT id FROM raw_posts WHERE removed = 0")}
+    ids = {row["id"] for row in conn.execute("SELECT id FROM raw_posts")}
     conn.close()
     return ids
