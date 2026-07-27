@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<title>r/PTOrdenado — dashboard local</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff; --fg: #1a1a1a; --muted: #666; --border: #ddd; --accent: #0a5f38; --row-alt: #f7f7f7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14161a; --fg: #eaeaea; --muted: #999; --border: #333; --accent: #4ade80; --row-alt: #1c1f24; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--fg); }
+  header { padding: 1.25rem 1.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+  h1 { font-size: 1.15rem; margin: 0 0 0.5rem; }
+  .meta { color: var(--muted); font-size: 0.85rem; }
+  .controls { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.9rem 1.5rem; border-bottom: 1px solid var(--border); align-items: center; }
+  input, select { padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); font-size: 0.85rem; }
+  input[type=text] { min-width: 220px; }
+  .count { margin-left: auto; color: var(--muted); font-size: 0.85rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--bg); cursor: pointer; user-select: none; }
+  th:hover { color: var(--accent); }
+  tbody tr:nth-child(even) { background: var(--row-alt); }
+  td.wrap { white-space: normal; max-width: 260px; }
+  .table-wrap { overflow: auto; max-height: calc(100vh - 130px); }
+  a { color: var(--accent); }
+  th .arrow { font-size: 0.7em; opacity: 0.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>r/PTOrdenado — salários e condições (dados locais, uso pessoal)</h1>
+  <div class="meta" id="meta"></div>
+</header>
+<div class="controls">
+  <input type="text" id="search" placeholder="Pesquisar (cargo, sector, cidade...)">
+  <select id="sectorFilter"><option value="">Sector (todos)</option></select>
+  <select id="cityFilter"><option value="">Cidade (todas)</option></select>
+  <span class="count" id="count"></span>
+</div>
+<div class="table-wrap">
+<table id="tbl">
+  <thead>
+    <tr>
+      <th data-key="job_title">Cargo</th>
+      <th data-key="sector_industria">Sector</th>
+      <th data-key="cidade_trabalho">Cidade</th>
+      <th data-key="experiencia_profissional">Experiência</th>
+      <th data-key="_salary_num">Salário bruto/mês</th>
+      <th data-key="salario_liquido_mes">Salário líquido</th>
+      <th data-key="dias_teletrabalho">Teletrabalho</th>
+      <th data-key="multinacional">Multinacional</th>
+      <th data-key="created_utc">Data</th>
+      <th>Post</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+</div>
+
+<script>
+let allRows = [];
+let sortKey = "created_utc";
+let sortDir = -1;
+
+function parseSalaryNum(s) {
+  if (!s) return null;
+  const m = String(s).replace(/\s/g, "").match(/([\d.,]+)\s*€?/);
+  if (!m) return null;
+  let n = m[1].replace(/\./g, "").replace(",", ".");
+  return parseFloat(n) || null;
+}
+
+async function load() {
+  const res = await fetch("data.json");
+  const data = await res.json();
+  allRows = data.map(r => ({ ...r, _salary_num: parseSalaryNum(r.salario_bruto_mes) }));
+
+  document.getElementById("meta").textContent = `${allRows.length} posts extraídos do template.`;
+
+  const sectors = [...new Set(allRows.map(r => r.sector_industria).filter(Boolean))].sort();
+  const cities = [...new Set(allRows.map(r => r.cidade_trabalho).filter(Boolean))].sort();
+  fillSelect("sectorFilter", sectors);
+  fillSelect("cityFilter", cities);
+
+  render();
+}
+
+function fillSelect(id, values) {
+  const el = document.getElementById(id);
+  for (const v of values) {
+    const opt = document.createElement("option");
+    opt.value = v; opt.textContent = v;
+    el.appendChild(opt);
+  }
+}
+
+function render() {
+  const q = document.getElementById("search").value.toLowerCase();
+  const sector = document.getElementById("sectorFilter").value;
+  const city = document.getElementById("cityFilter").value;
+
+  let rows = allRows.filter(r => {
+    if (sector && r.sector_industria !== sector) return false;
+    if (city && r.cidade_trabalho !== city) return false;
+    if (q) {
+      const hay = [r.job_title, r.sector_industria, r.cidade_trabalho, r.cargo_atual].join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  rows.sort((a, b) => {
+    let av = a[sortKey], bv = b[sortKey];
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    if (typeof av === "number" || typeof bv === "number") return (av - bv) * sortDir;
+    return String(av).localeCompare(String(bv)) * sortDir;
+  });
+
+  document.getElementById("count").textContent = `${rows.length} resultados`;
+
+  const tbody = document.querySelector("#tbl tbody");
+  tbody.innerHTML = "";
+  for (const r of rows) {
+    const tr = document.createElement("tr");
+    const date = r.created_utc ? new Date(r.created_utc * 1000).toLocaleDateString("pt-PT") : "";
+    tr.innerHTML = `
+      <td class="wrap">${r.job_title || r.cargo_atual || ""}</td>
+      <td class="wrap">${r.sector_industria || ""}</td>
+      <td>${r.cidade_trabalho || ""}</td>
+      <td>${r.experiencia_profissional || ""}</td>
+      <td>${r.salario_bruto_mes || ""}</td>
+      <td>${r.salario_liquido_mes || ""}</td>
+      <td>${r.dias_teletrabalho || ""}</td>
+      <td>${r.multinacional || ""}</td>
+      <td>${date}</td>
+      <td>${r.permalink ? `<a href="https://reddit.com${r.permalink}" target="_blank">ver</a>` : ""}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+document.querySelectorAll("th[data-key]").forEach(th => {
+  th.addEventListener("click", () => {
+    const key = th.dataset.key;
+    if (sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = 1; }
+    render();
+  });
+});
+
+document.getElementById("search").addEventListener("input", render);
+document.getElementById("sectorFilter").addEventListener("change", render);
+document.getElementById("cityFilter").addEventListener("change", render);
+
+load();
+</script>
+</body>
+</html>
